@@ -32,6 +32,7 @@ The Interactive Smith Chart Visualizer is a modern, educational, and engineering
 - Dash (web app framework)
 - Plotly (interactive charting)
 - Kaleido (chart image export)
+- Static Web Edition for GitHub Pages (HTML/CSS/JavaScript + Plotly.js)
 
 ## Project Structure
 ```text
@@ -39,6 +40,14 @@ ntl/
   app.py
   requirements.txt
   README.md
+  docs/
+    .nojekyll
+    index.html
+    styles.css
+    app.js
+  .github/
+    workflows/
+      deploy-pages.yml
   assets/
     styles.css
   smithviz/
@@ -63,6 +72,19 @@ ntl/
    - `python app.py`
 4. Open in browser:
    - `http://127.0.0.1:8050`
+
+## GitHub Pages Deployment
+This repository includes a static browser-side build in `docs/` so the visualizer can run on GitHub Pages without a Python server.
+
+1. Push `main` branch updates to GitHub.
+2. In GitHub repository settings, open **Pages** and set source to **GitHub Actions**.
+3. Workflow file `deploy-pages.yml` auto-deploys `docs/` on each push to `main`.
+4. Published URL format:
+  - `https://harikrishnan120a.github.io/smith-chart-visualiser/`
+
+Notes:
+- Dash server deployment (`app.py`) and GitHub Pages deployment (`docs/`) are both supported.
+- Use Dash for full Python-backed local development; use Pages for zero-backend sharing/demo links.
 
 ## Usage Flow
 1. Enter load impedance R and X (or use sliders).

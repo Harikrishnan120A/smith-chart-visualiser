@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Interactive Smith Chart Visualizer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Sora:wght@400;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  </head>
+  <body>
+    <div id="app-shell" class="theme-light">
+      <div class="dashboard-shell">
+        <header class="topbar">
+          <div class="brand-block">
+            <h1 class="app-title">Interactive Smith Chart Visualizer</h1>
+            <p class="app-subtitle">Advanced educational + engineering dashboard for transmission line matching</p>
+          </div>
+          <div class="topbar-actions">
+            <div class="toggle-card">
+              <label class="field-label">Theme</label>
+              <div class="compact-radio" id="theme-toggle-group">
+                <label><input type="radio" name="theme-toggle" value="light" checked /> Light</label>
+                <label><input type="radio" name="theme-toggle" value="dark" /> Dark</label>
+              </div>
+            </div>
+            <div id="status-pill" class="status-pill ok">Ready</div>
+          </div>
+        </header>
+
+        <div class="main-grid">
+          <section class="panel panel-left">
+            <div class="card">
+              <h3 class="card-title">Inputs and Controls</h3>
+
+              <div class="field-group">
+                <label class="field-label" for="preset-dropdown">Preset Cases</label>
+                <select id="preset-dropdown" class="number-input">
+                  <option value="25 + j40 ohm">25 + j40 ohm</option>
+                  <option value="100 - j30 ohm">100 - j30 ohm</option>
+                  <option value="75 + j0 ohm">75 + j0 ohm</option>
+                  <option value="30 - j60 ohm">30 - j60 ohm</option>
+                </select>
+              </div>
+
+              <div class="button-row">
+                <button id="load-example-btn" class="btn btn-primary" type="button">Load Example</button>
+                <button id="reset-btn" class="btn btn-secondary" type="button">Reset</button>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="r-input">Load Resistance R (ohm)</label>
+                <input id="r-input" class="number-input" type="number" step="0.1" />
+                <input id="r-slider" type="range" min="0" max="200" step="0.5" />
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="x-input">Load Reactance X (ohm)</label>
+                <input id="x-input" class="number-input" type="number" step="0.1" />
+                <input id="x-slider" type="range" min="-200" max="200" step="0.5" />
+              </div>
+
+              <div class="two-col">
+                <div class="field-group">
+                  <label class="field-label" for="z0-input">Characteristic Impedance Z0 (ohm)</label>
+                  <input id="z0-input" class="number-input" type="number" step="0.1" />
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="freq-input">Frequency (MHz)</label>
+                  <input id="freq-input" class="number-input" type="number" step="0.1" />
+                </div>
+              </div>
+
+              <div class="two-col">
+                <div class="field-group">
+                  <label class="field-label" for="line-length-input">Line Length</label>
+                  <input id="line-length-input" class="number-input" type="number" step="0.0001" />
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="line-unit-dropdown">Length Unit</label>
+                  <select id="line-unit-dropdown" class="number-input">
+                    <option value="wavelengths">Wavelengths</option>
+                    <option value="meters">Meters</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="velocity-factor-input">Velocity Factor (0 to 1)</label>
+                <input id="velocity-factor-input" class="number-input" type="number" step="0.01" />
+              </div>
+
+              <div class="field-group">
+                <label class="field-label">Display Mode</label>
+                <div class="compact-radio" id="mode-toggle-group">
+                  <label><input type="radio" name="mode-toggle" value="impedance" checked /> Impedance</label>
+                  <label><input type="radio" name="mode-toggle" value="admittance" /> Admittance</label>
+                </div>
+              </div>
+
+              <div class="button-row">
+                <button id="export-result-btn" class="btn btn-secondary" type="button">Export Result</button>
+                <button id="export-chart-btn" class="btn btn-primary" type="button">Export Chart Image</button>
+              </div>
+
+              <div id="control-message" class="control-message"></div>
+            </div>
+          </section>
+
+          <section class="panel panel-center">
+            <div class="card card-chart">
+              <div class="card-title-row">
+                <h3 class="card-title">Interactive Smith Chart</h3>
+                <span class="hint-chip">Click any point to inspect normalized z, y, and Gamma</span>
+              </div>
+              <div id="smith-chart" class="smith-graph"></div>
+            </div>
+
+            <div class="card learning-card">
+              <div class="tabs-header" id="learning-tabs">
+                <button type="button" class="tab-btn active" data-tab="assistant">Matching Assistant</button>
+                <button type="button" class="tab-btn" data-tab="theory">Theory Panel</button>
+                <button type="button" class="tab-btn" data-tab="quiz">Quiz Mode</button>
+              </div>
+
+              <div id="tab-assistant" class="tab-content active">
+                <ol id="assistant-steps" class="assistant-list"></ol>
+              </div>
+
+              <div id="tab-theory" class="tab-content">
+                <p class="theory-intro">Core formulas used by the simulator:</p>
+                <div class="formula-grid">
+                  <div class="formula-card">z = ZL / Z0</div>
+                  <div class="formula-card">Gamma = (z - 1) / (z + 1)</div>
+                  <div class="formula-card">VSWR = (1 + |Gamma|) / (1 - |Gamma|)</div>
+                  <div class="formula-card">Return Loss = -20 log10(|Gamma|)</div>
+                </div>
+                <details>
+                  <summary>How to read movement on the chart</summary>
+                  <p>
+                    Rotating around the center keeps |Gamma| constant and represents moving along a lossless line.
+                    Moving toward the center lowers mismatch and improves return loss.
+                  </p>
+                </details>
+              </div>
+
+              <div id="tab-quiz" class="tab-content">
+                <p id="quiz-question" class="quiz-question">Click Generate Quiz to begin.</p>
+                <div id="quiz-options" class="quiz-options"></div>
+                <div class="button-row">
+                  <button id="generate-quiz-btn" class="btn btn-secondary" type="button">Generate Quiz</button>
+                  <button id="check-quiz-btn" class="btn btn-primary" type="button">Check Answer</button>
+                </div>
+                <div id="quiz-feedback" class="quiz-feedback info">Quiz mode uses your current simulation values.</div>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel panel-right">
+            <div class="card">
+              <h3 class="card-title">Calculated Values</h3>
+              <div id="calc-values" class="metric-list"></div>
+            </div>
+
+            <div class="card">
+              <h3 class="card-title">Matching Recommendations</h3>
+              <div id="recommendations-panel" class="recommendations-panel"></div>
+            </div>
+
+            <div class="card">
+              <h3 class="card-title">Comparison Panel</h3>
+              <div id="comparison-panel" class="comparison-panel"></div>
+            </div>
+
+            <div class="card">
+              <h3 class="card-title">Point Inspector</h3>
+              <div id="click-inspector" class="click-inspector"></div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
